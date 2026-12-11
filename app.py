@@ -1,3 +1,4 @@
+import os
 import re
 import shutil
 import subprocess
@@ -21,7 +22,11 @@ from streaming import streaming_command
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=ROOT / "dist" / "assets", static_url_path="/assets")
-app.config.update(MAX_CONTENT_LENGTH=4096, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
+render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+trusted_hosts = ["127.0.0.1", "localhost"]
+if render_host:
+    trusted_hosts.append(render_host)
+app.config.update(MAX_CONTENT_LENGTH=4096, TRUSTED_HOSTS=trusted_hosts)
 lock = Lock()
 job_changed = Condition(lock)
 workers = ThreadPoolExecutor(max_workers=2)
@@ -620,5 +625,7 @@ if __name__ == "__main__":
     from waitress import serve
 
     app.logger.setLevel("INFO")
-    print("YouTube Downloader is running at http://127.0.0.1:5000", flush=True)
-    serve(app, host="127.0.0.1", port=5000, threads=12)
+    host = "0.0.0.0" if render_host else "127.0.0.1"
+    port = int(os.environ.get("PORT", "5000"))
+    print(f"YouTube Downloader is listening on {host}:{port}", flush=True)
+    serve(app, host=host, port=port, threads=12)
