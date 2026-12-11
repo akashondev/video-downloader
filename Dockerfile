@@ -11,7 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=frontend /usr/local/bin/node /usr/local/bin/node
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# Use the upstream nightly with the latest YouTube extraction fixes on Render.
+RUN pip install --no-cache-dir -r requirements.txt "yt-dlp[default]==2026.12.10.232943.dev0"
 COPY app.py streaming.py ./
 COPY --from=frontend /app/dist ./dist
 USER 10001:10001

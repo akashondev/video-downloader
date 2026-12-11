@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from flask import Flask, Response, jsonify, redirect, request, send_file, send_from_directory, url_for
 from yt_dlp import YoutubeDL
+from yt_dlp.version import __version__ as YT_DLP_VERSION
 from yt_dlp.networking import Request
 from yt_dlp.networking.exceptions import RequestError
 from yt_dlp.utils import DownloadError, filesize_from_tbr, sanitize_filename
@@ -331,7 +332,12 @@ def inspect_video():
     except ValueError as exc:
         return api_error(str(exc), 400)
     except DownloadError as exc:
-        return api_error(str(exc), 502)
+        message = str(exc)
+        if "not a bot" in message.lower():
+            return api_error("YouTube asked this server to sign in before it would return video information.", 502)
+        if "failed to extract any player response" in message.lower():
+            return api_error("YouTube did not return video information to the downloader.", 502)
+        return api_error(message, 502)
     key = uuid4().hex
     preview = {
         "id": key, "title": info.get("title"), "thumbnail": info.get("thumbnail"),
@@ -627,5 +633,5 @@ if __name__ == "__main__":
     app.logger.setLevel("INFO")
     host = "0.0.0.0" if render_host else "127.0.0.1"
     port = int(os.environ.get("PORT", "5000"))
-    print(f"YouTube Downloader is listening on {host}:{port}", flush=True)
+    print(f"YouTube Downloader is listening on {host}:{port} (yt-dlp {YT_DLP_VERSION})", flush=True)
     serve(app, host=host, port=port, threads=12)
